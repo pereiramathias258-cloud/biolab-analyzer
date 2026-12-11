@@ -16,7 +16,7 @@ def run_ai_report(prompt_text):
     api_key = st.secrets.get("GEMINI_API_KEY", "")
     if not api_key:
         st.error("API Key not configured in Streamlit Secrets.")
-        return None
+        return None, None
     client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
     available = [
         m.name.replace("models/", "")
@@ -49,7 +49,6 @@ def show_paywall():
         st.write("- **100% Ad-free workspace**\n- **600 DPI journal-ready plots**\n- **Full AI Results + Discussion**\n- Priority server processing")
         st.link_button("Subscribe Pro Lab ($25/mo)", "https://lemonsqueezy.com")
 
-# Sidebar
 remaining = max(0, 2 - st.session_state.free_uses)
 st.sidebar.header("BioData AI Suite")
 st.sidebar.info(f"Free analyses remaining: **{remaining} of 2**")
@@ -64,7 +63,6 @@ st.write("From raw lab spreadsheets to publication-ready figures and scientific 
 
 tab1, tab2 = st.tabs(["General & Cellular Assays", "qPCR (ΔΔCt) Calculator"])
 
-# ================= TAB 1: GENERAL & CELLULAR =================
 with tab1:
     st.subheader("General Statistical & Pipetting QC")
     uploaded_file = st.file_uploader("Upload CSV (each column = 1 experimental group)", type=["csv"], key="gen_csv")
@@ -152,7 +150,6 @@ with tab1:
             except Exception as e:
                 st.error(f"Error reading file: {e}")
 
-# ================= TAB 2: qPCR ddCt CALCULATOR =================
 with tab2:
     st.subheader("Automated qPCR Relative Expression (2^-ΔΔCt)")
     st.write("Upload a CSV with 4 columns: `Control_Target`, `Control_Ref`, `Treated_Target`, `Treated_Ref` (raw Ct values).")
@@ -186,4 +183,6 @@ with tab2:
 
                     fig2, ax2 = plt.subplots(figsize=(6, 4))
                     ax2.bar(["Control", "Treated"], [m_ctrl, m_treat], yerr=[sd_ctrl, sd_treat], capsize=6, color=["#4A90E2", "#E94E77"], edgecolor="black")
-
+                    ax2.axhline(1.0, color="gray", linestyle="--", linewidth=1)
+                    ax2.spines["top"].set_visible(False)
+                    ax2.spines["right"].set_visible(False)
