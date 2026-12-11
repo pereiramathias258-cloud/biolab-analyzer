@@ -55,11 +55,11 @@ def show_paywall():
     with col_a:
         st.subheader("Starter — $11/mo")
         st.write("- Unlimited automated stats & qPCR\n- Standard 300 DPI plots\n- AI Results paragraph\n- Partner-supported footer")
-        st.link_button("Subscribe Starter ($11/mo)", "https://buy.polar.sh/polar_cl_IYNyQ6a6yHtW1BhjCad8udVp8sl3mMORKAU5I084H9n")
+        st.link_button("Subscribe Starter ($11/mo)", "https://polar.sh")
     with col_b:
         st.subheader("Pro Lab — $25/mo")
         st.write("- **100% Ad-free workspace**\n- **600 DPI journal-ready plots**\n- **Full AI Results + Discussion**\n- Priority server processing")
-        st.link_button("Subscribe Pro Lab ($25/mo)", "https://buy.polar.sh/polar_cl_NtXai8UrRRvnWoYPiCgYpQ3RyjnOcXv6PfIKe1RQSBT")
+        st.link_button("Subscribe Pro Lab ($25/mo)", "https://polar.sh")
 st.title("BioData AI — Automated Lab Analysis")
 st.write("From raw lab spreadsheets to publication-ready figures and scientific text in seconds.")
 
@@ -94,9 +94,10 @@ tab1, tab2 = st.tabs(["General & Cellular Assays", "qPCR (ΔΔCt) Calculator"])
 
 with tab1:
     st.subheader("General Statistical & Pipetting QC")
-    uploaded_file = st.file_uploader("Upload CSV (each column = 1 group)", type=["csv"], key="gen_csv")
-    if uploaded_file is not None:
-        df = pd.read_csv(uploaded_file)
+    use_demo = st.checkbox("Try with Sample Lab Data (1-Click Demo)", value=False)
+    uploaded_file = st.file_uploader("Or upload your CSV (each column = 1 group)", type=["csv"], key="gen_csv")
+    df = pd.DataFrame({"Control": [98.5, 101.2, 99.8, 102.1, 98.0], "Treated_10uM": [62.4, 59.8, 64.1, 58.9, 60.7]}) if use_demo else (pd.read_csv(uploaded_file) if uploaded_file is not None else None)
+    if df is not None:
         numeric_df = df.select_dtypes(include=[np.number])
         if numeric_df.shape[1] < 2:
             st.error("Upload a CSV with at least 2 numeric columns.")
@@ -128,6 +129,7 @@ with tab1:
             ax.bar(col_names, means, yerr=sds, capsize=6, color=colors, alpha=0.85, edgecolor="black")
             for idx, vals in enumerate(groups):
                 ax.scatter(np.repeat(idx, len(vals)) + np.random.normal(0, 0.04, size=len(vals)), vals, color="black", zorder=5, s=35)
+            ax.set_ylim(0, max(means) * 1.25)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
             ax.set_ylabel("Measured Endpoint")
@@ -151,10 +153,10 @@ with tab1:
 
 with tab2:
     st.subheader("Automated qPCR Relative Expression (2^-ΔΔCt)")
-    st.write("Upload CSV with 4 columns: Control_Target, Control_Ref, Treated_Target, Treated_Ref.")
-    qpcr_file = st.file_uploader("Upload qPCR Ct CSV", type=["csv"], key="qpcr_csv")
-    if qpcr_file is not None:
-        qdf = pd.read_csv(qpcr_file).dropna()
+    use_demo_q = st.checkbox("Try with Sample qPCR Data (1-Click Demo)", value=False)
+    qpcr_file = st.file_uploader("Or upload qPCR Ct CSV (4 columns)", type=["csv"], key="qpcr_csv")
+    qdf = pd.DataFrame({"Control_Target": [22.1, 22.3, 21.9], "Control_Ref": [18.0, 18.1, 17.9], "Treated_Target": [19.5, 19.8, 19.3], "Treated_Ref": [18.1, 18.0, 18.2]}) if use_demo_q else (pd.read_csv(qpcr_file).dropna() if qpcr_file is not None else None)
+    if qdf is not None:
         if qdf.shape[1] < 4:
             st.error("CSV must contain 4 columns.")
         else:
@@ -166,6 +168,7 @@ with tab2:
             st.success(f"**Fold Change:** Control = `{m_ctrl:.2f} ± {sd_ctrl:.2f}` vs Treated = `{m_treat:.2f} ± {sd_treat:.2f}` | **p = `{p_val:.4f}`**")
             fig2, ax2 = plt.subplots(figsize=(6, 4))
             ax2.bar(["Control", "Treated"], [m_ctrl, m_treat], yerr=[sd_ctrl, sd_treat], capsize=6, color=["#4A90E2", "#E94E77"], edgecolor="black")
+            ax2.set_ylim(0, max(m_ctrl, m_treat) * 1.25)
             ax2.axhline(1.0, color="gray", linestyle="--", linewidth=1)
             ax2.spines["top"].set_visible(False)
             ax2.spines["right"].set_visible(False)
@@ -184,5 +187,4 @@ with tab2:
 if not is_pro:
     st.markdown("---")
     st.caption("Sponsored Partner Space (Starter Plan) — Upgrade to Pro Lab ($25/mo) for an ad-free workspace and 600 DPI figures.")
-
 
