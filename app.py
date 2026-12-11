@@ -55,11 +55,11 @@ def show_paywall():
     with col_a:
         st.subheader("Starter — $11/mo")
         st.write("- Unlimited automated stats & qPCR\n- Standard 300 DPI plots\n- AI Results paragraph\n- Partner-supported footer")
-        st.link_button("Subscribe Starter ($11/mo)", "https://lemonsqueezy.com")
+        st.link_button("Subscribe Starter ($11/mo)", "https://buy.polar.sh/polar_cl_IYNyQ6a6yHtW1BhjCad8udVp8sl3mMORKAU5I084H9n")
     with col_b:
         st.subheader("Pro Lab — $25/mo")
         st.write("- **100% Ad-free workspace**\n- **600 DPI journal-ready plots**\n- **Full AI Results + Discussion**\n- Priority server processing")
-        st.link_button("Subscribe Pro Lab ($25/mo)", "https://lemonsqueezy.com")
+        st.link_button("Subscribe Pro Lab ($25/mo)", "https://buy.polar.sh/polar_cl_NtXai8UrRRvnWoYPiCgYpQ3RyjnOcXv6PfIKe1RQSBT")
 st.title("BioData AI — Automated Lab Analysis")
 st.write("From raw lab spreadsheets to publication-ready figures and scientific text in seconds.")
 
