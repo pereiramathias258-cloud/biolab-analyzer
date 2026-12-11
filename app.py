@@ -1,4 +1,5 @@
 import io
+import time
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -110,33 +111,50 @@ if uploaded_file is not None:
                     if not api_key:
                         st.error("API Key not configured in Streamlit Secrets.")
                     else:
-                        try:
-                            client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
-                            available = [
-                                m.name.replace("models/", "")
-                                for m in client.models.list()
-                                if "generateContent" in (m.supported_actions or [])
-                                and ("flash" in m.name.lower() or "hydrogen" in m.name.lower() or "gemini" in m.name.lower())
-                                and "tts" not in m.name.lower()
-                                and "image" not in m.name.lower()
-                            ]
-                            chosen_model = available[0] if available else "gemini-3-flash-preview"
+                        client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+                        available = [
+                            m.name.replace("models/", "")
+                            for m in client.models.list()
+                            if "generateContent" in (m.supported_actions or [])
+                            and ("flash" in m.name.lower() or "hydrogen" in m.name.lower() or "neon" in m.name.lower() or "gemini" in m.name.lower())
+                            and "tts" not in m.name.lower()
+                            and "image" not in m.name.lower()
+                            and "vision" not in m.name.lower()
+                        ]
+                        candidates = available[:5] if available else ["gemini-3-flash-preview", "gemini-2.0-flash"]
 
-                            summary_text = "; ".join(stats_summary).replace("**", "")
-                            qc_text = " ".join(qc_warnings).replace("**", "") if qc_warnings else "All replicates passed QC (CV < 15%)."
+                        summary_text = "; ".join(stats_summary).replace("**", "")
+                        qc_text = " ".join(qc_warnings).replace("**", "") if qc_warnings else "All replicates passed QC (CV < 15%)."
 
-                            prompt = (
-                                f"You are a senior biomedical scientist. Write a concise, publication-ready Results paragraph in English "
-                                f"based on these exact metrics: {summary_text}. Statistical method automatically selected: {test_used}, "
-                                f"resulting in p-value = {p_val:.4f}. Quality Control note: {qc_text}. "
-                                f"State the biological and statistical significance clearly without inventing numbers."
-                            )
-                            with st.spinner(f"Writing scientific report with {chosen_model}..."):
-                                response = client.models.generate_content(model=chosen_model, contents=prompt)
-                                st.session_state.free_uses += 1
-                                st.subheader("3. Publication-Ready Results Draft")
-                                st.write(response.text)
-                        except Exception as e:
-                            st.error(f"Error detail: {e}")
+                        prompt = (
+                            f"You are a senior biomedical scientist. Write a concise, publication-ready Results paragraph in English "
+                            f"based on these exact metrics: {summary_text}. Statistical method automatically selected: {test_used}, "
+                            f"resulting in p-value = {p_val:.4f}. Quality Control note: {qc_text}. "
+                            f"State the biological and statistical significance clearly without inventing numbers."
+                        )
+
+                        response = None
+                        used_model = None
+                        last_error = None
+
+                        with st.spinner("Generating scientific report (with automatic failover)..."):
+                            for model_name in candidates:
+                                try:
+                                    response = client.models.generate_content(model=model_name, contents=prompt)
+                                    used_model = model_name
+                                    break
+                                except Exception as e:
+                                    last_error = e
+                                    time.sleep(0.5)
+                                    continue
+
+                        if response is not None:
+                            st.session_state.free_uses += 1
+                            st.subheader("3. Publication-Ready Results Draft")
+                            st.caption(f"Engine: {used_model}")
+                            st.write(response.text)
+                        else:
+                            st.error(f"All AI models are temporarily busy. Please try again in a few seconds. Detail: {last_error}")
         except Exception as e:
             st.error(f"Could not read file: {e}")
+
