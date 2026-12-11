@@ -40,15 +40,26 @@ if uploaded_file is not None:
                 st.error("API Key not configured in Streamlit Secrets.")
             else:
                 try:
-                    client = genai.Client(api_key=api_key)
+                    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+                    available = [
+                        m.name.replace("models/", "")
+                        for m in client.models.list()
+                        if "generateContent" in (m.supported_actions or [])
+                        and ("flash" in m.name.lower() or "hydrogen" in m.name.lower() or "gemini" in m.name.lower())
+                        and "tts" not in m.name.lower()
+                        and "image" not in m.name.lower()
+                    ]
+                    chosen_model = available[0] if available else "gemini-3-flash-preview"
+
                     prompt = (
                         f"You are a senior biomedical researcher. Write a concise, publication-ready Results paragraph in English "
                         f"interpreting this experiment: Group '{col1}' (mean={mean1:.2f}, SD={sd1:.2f}) vs Group '{col2}' "
                         f"(mean={mean2:.2f}, SD={sd2:.2f}), two-sample t-test p-value={p_val:.4f}. Highlight statistical significance clearly."
                     )
-                    with st.spinner("Analyzing results with Gemini..."):
-                        response = client.models.generate_content(model="gemini-flash-latest", contents=prompt)
+                    with st.spinner(f"Analyzing results with {chosen_model}..."):
+                        response = client.models.generate_content(model=chosen_model, contents=prompt)
                         st.subheader("3. Publication-Ready Results Draft")
+                        st.caption(f"Model used: {chosen_model}")
                         st.write(response.text)
                 except Exception as e:
                     st.error(f"Error detail: {e}")
