@@ -8,7 +8,7 @@ st.set_page_config(page_title="BioData AI Analyzer", layout="centered")
 st.title("BioData AI — Automated Lab Analysis")
 st.write("Upload your raw CSV experiment file (Control vs. Treated) for instant statistics, publication-ready plots, and AI biological interpretation.")
 
-api_key = st.sidebar.text_input("Google AI Studio API Key", type="password")
+api_key = st.secrets.get("GEMINI_API_KEY", "")
 uploaded_file = st.file_uploader("Upload your CSV file", type=["csv"])
 
 if uploaded_file is not None:
@@ -35,14 +35,20 @@ if uploaded_file is not None:
         ax.set_title(f"Comparison (p = {p_val:.4f})")
         st.pyplot(fig)
 
-        if api_key and st.button("Generate AI Scientific Report"):
-            client = genai.Client(api_key=api_key)
-            prompt = (
-                f"You are a senior biomedical researcher. Write a concise, publication-ready Results paragraph in English "
-                f"interpreting this experiment: Group '{col1}' (mean={mean1:.2f}, SD={sd1:.2f}) vs Group '{col2}' "
-                f"(mean={mean2:.2f}, SD={sd2:.2f}), two-sample t-test p-value={p_val:.4f}. Highlight statistical significance clearly."
-            )
-            with st.spinner("Analyzing results with Gemini..."):
-                response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-                st.subheader("3. Publication-Ready Results Draft")
-                st.write(response.text)
+        if st.button("Generate AI Scientific Report"):
+            if not api_key:
+                st.error("API Key not configured in Streamlit Secrets.")
+            else:
+                try:
+                    client = genai.Client(api_key=api_key)
+                    prompt = (
+                        f"You are a senior biomedical researcher. Write a concise, publication-ready Results paragraph in English "
+                        f"interpreting this experiment: Group '{col1}' (mean={mean1:.2f}, SD={sd1:.2f}) vs Group '{col2}' "
+                        f"(mean={mean2:.2f}, SD={sd2:.2f}), two-sample t-test p-value={p_val:.4f}. Highlight statistical significance clearly."
+                    )
+                    with st.spinner("Analyzing results with Gemini..."):
+                        response = client.models.generate_content(model="gemini-flash-latest", contents=prompt)
+                        st.subheader("3. Publication-Ready Results Draft")
+                        st.write(response.text)
+                except Exception as e:
+                    st.error(f"Error detail: {e}")
